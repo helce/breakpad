@@ -151,17 +151,19 @@ bool LinuxPtraceDumper::CopyFromProcess(void* dest, pid_t child,
 
 bool LinuxPtraceDumper::ReadRegisterSet(ThreadInfo* info, pid_t tid)
 {
-#if defined(PTRACE_GETREGSET) && !defined(__e2k__)
+#ifdef PTRACE_GETREGSET
   struct iovec io;
   info->GetGeneralPurposeRegisters(&io.iov_base, &io.iov_len);
   if (sys_ptrace(PTRACE_GETREGSET, tid, (void*)NT_PRSTATUS, (void*)&io) == -1) {
     return false;
   }
 
+#ifndef __e2k__
   info->GetFloatingPointRegisters(&io.iov_base, &io.iov_len);
   if (sys_ptrace(PTRACE_GETREGSET, tid, (void*)NT_FPREGSET, (void*)&io) == -1) {
     return false;
   }
+#endif
   return true;
 #else
   return false;
@@ -169,8 +171,7 @@ bool LinuxPtraceDumper::ReadRegisterSet(ThreadInfo* info, pid_t tid)
 }
 
 bool LinuxPtraceDumper::ReadRegisters(ThreadInfo* info, pid_t tid) {
-/* more registers from GETREGS than from GETREGSET, use it for e2k by default */
-#if (defined(PTRACE_GETREGS) || defined(__e2k__))
+#ifdef PTRACE_GETREGS
   void* gp_addr;
   info->GetGeneralPurposeRegisters(&gp_addr, NULL);
   if (sys_ptrace(PTRACE_GETREGS, tid, NULL, gp_addr) == -1) {

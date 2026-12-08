@@ -312,10 +312,16 @@ void ThreadInfo::GetGeneralPurposeRegisters(void** gp_regs, size_t* size) {
     *gp_regs = mcontext.gregs;
   if (size)
     *size = sizeof(mcontext.gregs);
+#elif defined(__e2k__)
+  // PTRACE_GETREGS wants initialized field of sizeof_struct
+  if (size)
+    *size = sizeof(regs);
+  else
+    regs.sizeof_struct = sizeof(regs);
+
+  if (gp_regs)
+    *gp_regs = &regs;
 #else
-#if defined(__e2k__)
-  regs.sizeof_struct = sizeof(regs);
-#endif
   if (gp_regs)
     *gp_regs = &regs;
   if (size)
